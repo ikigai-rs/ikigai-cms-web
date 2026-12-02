@@ -2818,7 +2818,9 @@ mod tests {
 
     /// The `<style>` bodies [`style_blocks`] reads from the authored stylesheets are exactly what
     /// the views render, so the page's Content-Security-Policy, which hashes the former, admits
-    /// the latter. A rule with a character the serializer escapes (`>`, `&`) would break this.
+    /// the latter. A rule with a character the serializer would escape (`&`, `<`, `>`, `'`, `"`)
+    /// breaks this: since ikigai-xslt 0.11 (reached in the core 0.5 cascade) `method="html"`
+    /// refuses such a `<style>` outright, so every view in that style would answer an error.
     #[test]
     fn a_view_renders_its_style_block_as_authored() {
         let (_dir, kernel) = kernel_over_fixture();

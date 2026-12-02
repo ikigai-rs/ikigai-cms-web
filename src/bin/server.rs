@@ -861,16 +861,27 @@ fn scheduled_passes(
     passes
 }
 
+/// How long one run of a scheduled pass may take, in awake time. ikigai-time (by 0.10.0, reached
+/// in the core 0.5 cascade) bounds every job attempt, by default at 60 s
+/// (`ikigai_time::DEFAULT_JOB_TIMEOUT`): past it the run is recorded as a `Timeout` failure, its
+/// result dropped, and the next tick refused while it still runs. A link-check pass over the
+/// library is four checks at a time with a 10 s backoff retry, and tag suggestion spaces its Open
+/// Library asks, so a whole pass runs for many minutes: under the default, every run would read
+/// as failed. Twelve hours is half the daily cadence: a pass that is still running then is stuck.
+pub(crate) const PASS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(12 * 60 * 60);
+
 /// Schedule `pass` daily and persistent (a blanket cancel-all leaves it), under its own
-/// capability: ikigai-time 0.4 makes a job's authority a required argument (ledger #79).
+/// capability: ikigai-time 0.4 makes a job's authority a required argument (ledger #79). Each
+/// run may take up to [`PASS_TIMEOUT`].
 fn schedule_pass(registry: &ikigai_time::JobRegistry, pass: &ScheduledPass) -> Result<u64, String> {
     let daily = ikigai_time::parse_schedule("24h")?;
-    registry.schedule_persistent(
+    registry.schedule_persistent_with_timeout(
         pass.iri.into(),
         Verb::Source,
         daily,
         true,
         pass.capability.clone(),
+        PASS_TIMEOUT,
     )
 }
 

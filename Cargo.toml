@@ -117,7 +117,8 @@ ikigai-xslt = "0.11.0"
 # `<0.2.0`).
 # 0.7.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.2.2` = `<0.3.0`). It
 # decodes a `path` binding itself and reads only `encode_file_path`'s spelling, which every jail IRI
-# here now uses.
+# here now uses. Since 0.5.0 a relative `urn:cap:fs:` scope is jail-relative, so config.rs makes the
+# roots it spells into scopes absolute.
 ikigai-fs = "0.7.0"
 # The platform watcher (FSEvents / inotify) behind `DeckWatch`: the serving host cuts the deck
 # listing's and the deck files' threads when the decks tree changes (ledger #286). The same major
@@ -217,7 +218,9 @@ futures-timer = { version = "3", optional = true }
 # across 0.2 → 0.4 (checked against both sources). 0.3.0's awake-time job health
 # (`with_sleep_clock`, public `JobHealth`) is now reachable, but this host reads no health yet.
 # 0.5.0 is its release on core 0.2.0 (ledger #2261), a CEILING crossing (`^0.4.1` = `<0.5.0`).
-# 0.10.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.5.0` = `<0.6.0`).
+# 0.10.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.5.0` = `<0.6.0`). It
+# bounds each job attempt (60 s by default), so the passes are scheduled with their own
+# `PASS_TIMEOUT` (src/bin/server.rs).
 ikigai-time = { version = "0.10.0", optional = true }
 # S3 tag suggestion: urn:llm:ask over a local Ollama (OpenAI-compat) refines the noisy OpenLibrary
 # subjects onto the user's tag vocabulary; urn:llm:ollama:up gates the pass on the LLM being up.

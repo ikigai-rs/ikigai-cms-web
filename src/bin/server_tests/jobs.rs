@@ -19,7 +19,7 @@ use ikigai_core::{Capability, Error, ReprType, Representation, Request, SpaceEnt
 use ikigai_resolve::{CacheStatus, Resolver};
 use ikigai_time::{JobRegistry, TimerBackend, TimerHandle};
 
-use super::{schedule_pass, scheduled_passes};
+use super::{schedule_pass, scheduled_passes, PASS_TIMEOUT};
 
 /// Captures each job's tick so the test fires it by hand, out of band (as the thread backend
 /// does): firing from inside `start` would re-enter the registry's lock.
@@ -145,4 +145,87 @@ fn the_link_check_job_fires_at_root_because_its_hosts_are_the_bookmarks() {
     let dir = tempfile::tempdir().unwrap();
     let cap = fired_for(&authority(dir.path()), "urn:cms:linkcheck");
     assert!(cap.is_root());
+}
+
+/// A clock the test moves by hand, in milliseconds.
+#[derive(Default)]
+struct HandClock(std::sync::atomic::AtomicU64);
+
+impl ikigai_core::Clock for HandClock {
+    fn now(&self) -> ikigai_core::Time {
+        ikigai_core::Time::from_millis(self.0.load(std::sync::atomic::Ordering::SeqCst))
+    }
+}
+
+/// A machine that never sleeps, as evidence: with it, ikigai-time measures a run's awake time
+/// on the registry's clock, which the test moves.
+struct NeverAsleep;
+
+impl ikigai_time::SleepClock for NeverAsleep {
+    fn asleep(&self) -> Option<Duration> {
+        Some(Duration::ZERO)
+    }
+}
+
+/// A pass that runs for `takes` on the registry's clock, then answers.
+struct SlowPass {
+    clock: Arc<HandClock>,
+    takes: Duration,
+}
+
+impl Resolver for SlowPass {
+    fn issue(&self, request: Request) -> Result<(Representation, CacheStatus), Error> {
+        self.issue_as(request, &Capability::root())
+    }
+
+    fn issue_as(&self, _: Request, _: &Capability) -> Result<(Representation, CacheStatus), Error> {
+        self.clock.0.fetch_add(
+            self.takes.as_millis() as u64,
+            std::sync::atomic::Ordering::SeqCst,
+        );
+        // Long enough for the registry's 50 ms poll to read the moved clock first.
+        std::thread::sleep(Duration::from_millis(150));
+        Ok((
+            Representation::new(ReprType::new("text/plain"), Vec::new()),
+            CacheStatus::Uncacheable,
+        ))
+    }
+
+    fn is_cached(&self, _: &Request, _: &Capability) -> bool {
+        false
+    }
+
+    fn entries(&self) -> Option<Vec<SpaceEntry>> {
+        None
+    }
+}
+
+/// A pass that runs for an hour completes as a success. ikigai-time bounds every job attempt, by
+/// default at 60 s of awake time; scheduled under that default, this run was recorded as a
+/// `Timeout` failure (`failures_in_a_row` 1, never a success) though the pass did its work.
+#[test]
+fn a_pass_that_runs_for_an_hour_is_not_cut_off() {
+    assert!(PASS_TIMEOUT > Duration::from_secs(60 * 60));
+    let clock = Arc::new(HandClock::default());
+    let backend = Arc::new(ManualBackend::default());
+    let registry = JobRegistry::new(Arc::clone(&backend) as _, Arc::clone(&clock) as _)
+        .with_sleep_clock(Arc::new(NeverAsleep));
+    registry.set_resolver(Arc::new(SlowPass {
+        clock: Arc::clone(&clock),
+        takes: Duration::from_secs(60 * 60),
+    }) as Arc<dyn Resolver>);
+    let dir = tempfile::tempdir().unwrap();
+    for pass in scheduled_passes(&authority(dir.path()), true, true) {
+        schedule_pass(&registry, &pass).expect("scheduled");
+    }
+    for tick in backend.ticks.lock().unwrap().iter() {
+        tick();
+    }
+    let health = registry.health();
+    assert_eq!(health.len(), 2, "both passes scheduled: {health:?}");
+    for job in health {
+        assert_eq!(job.runs, 1, "{} ran once", job.target);
+        assert_eq!(job.failures_in_a_row, 0, "{} was cut off", job.target);
+        assert!(job.since_last_success.is_some(), "{} succeeded", job.target);
+    }
 }
