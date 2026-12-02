@@ -2340,6 +2340,16 @@ fn slug_tag(s: &str) -> String {
 
 // ---- kernel assembly ---------------------------------------------------------------------------
 
+/// The maintenance kernel caches no failure: every failure recomputes on its next read, as before
+/// negative caching existed. ikigai-http (0.5.1 on, reached by the core 0.5 cascade) states a
+/// failure expiry for a failing origin, a 5xx, a 429 or no answer at all (its `Retry-After`, else
+/// 60 s), and core would serve that failure until then. A pass reads each URL once, so the only
+/// repeat it makes is [`check`]'s backoff retry of a transient failure, [`RETRY_BACKOFF`] later:
+/// served from the cache, that retry never reached the origin, and a link one 503 away from `ok`
+/// stayed `unreachable` (`a_get_that_answers_429_or_500_after_a_head_404_is_alive` pins three
+/// sends). A ceiling of zero keeps the retry a real second knock. Successes still cache as before.
+pub(crate) const PASS_FAILURE_CEILING: Duration = Duration::ZERO;
+
 /// A maintenance kernel: the CMS graph spaces (bookmarks + `zotero` books) + the `ikigai-http`
 /// outbound endpoints over `transport` + the `urn:cms:linkcheck`, `urn:cms:tag-suggest` and
 /// `urn:cms:zotero-links` passes, with a system clock so cacheable reads honor their deadlines.
@@ -2371,6 +2381,7 @@ pub fn maintenance_kernel(
         llm_provider,
     )))
     .with_clock(std::sync::Arc::new(SystemClock))
+    .with_failure_ceiling(PASS_FAILURE_CEILING)
 }
 
 /// The space composed by [`maintenance_kernel`], exposed so conformance probes can invoke
@@ -3517,7 +3528,9 @@ mod tests {
             Exact::new("urn:cms:linkcheck"),
             LinkCheckPass { status_path },
         )) as Arc<dyn Space>);
-        Kernel::new(Arc::new(Fallback::new(spaces))).with_clock(Arc::new(clock))
+        Kernel::new(Arc::new(Fallback::new(spaces)))
+            .with_clock(Arc::new(clock))
+            .with_failure_ceiling(PASS_FAILURE_CEILING)
     }
 
     /// A HEAD-hostile origin: every HEAD is answered `head`, every GET `get`, and the sends are
@@ -3579,6 +3592,51 @@ mod tests {
                 sends.load(Ordering::SeqCst),
                 sends_expected,
                 "GET {get}: HEAD, GET, and a backoff retry only for a transient failure"
+            );
+        }
+    }
+
+    /// The kernel every pass runs in ([`maintenance_kernel`]) caches no failure, so a second read
+    /// of a failing origin knocks again ([`PASS_FAILURE_CEILING`]). ikigai-http states a 60 s
+    /// failure expiry for a 503 with no `Retry-After`; under core's default five-minute ceiling the
+    /// second GET below was served from the cache and the origin saw one send, which is what made
+    /// the link checker's backoff retry a no-op after the core 0.5 cascade.
+    #[test]
+    fn the_maintenance_kernel_rereads_a_failing_origin() {
+        let dir = tempfile::tempdir().unwrap();
+        let sends = Arc::new(AtomicU32::new(0));
+        let kernel = maintenance_kernel(
+            dir.path().to_path_buf(),
+            None,
+            None,
+            dir.path().join("st.json"),
+            crate::tagstore::TagPaths::in_dir(dir.path()),
+            Arc::new(HeadThenGet {
+                head: 503,
+                get: 503,
+                sends: Arc::clone(&sends),
+            }),
+            test_secrets(),
+            default_llm_registry(),
+            "ollama",
+        );
+        let get = || {
+            Request::new(Verb::Source, Iri::parse("urn:http:get").unwrap())
+                .with_arg("url", ArgRef::Inline(b"https://sci.example/".to_vec()))
+                .with_arg(
+                    "max_age",
+                    ArgRef::Inline(WEEK_SECS.to_string().into_bytes()),
+                )
+        };
+        for n in 1..=2 {
+            match futures::executor::block_on(kernel.issue(get(), &Capability::root())) {
+                Err(e) => assert!(e.is_transient(), "read {n}: a 503 is transient: {e}"),
+                Ok(_) => panic!("read {n}: a 503 is a failure"),
+            }
+            assert_eq!(
+                sends.load(Ordering::SeqCst),
+                n,
+                "read {n} reached the origin"
             );
         }
     }

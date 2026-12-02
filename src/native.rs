@@ -235,14 +235,19 @@ pub fn cms_spaces_with(
                 },
             )
             .bind(
+                // ikigai-fs decodes the `path` binding itself (0.7), in its one spelling,
+                // which `presentations::deck_file_name` writes. The decoding wrapper that sat
+                // here before handed it a raw space, which it refuses.
                 UriTemplate::parse("urn:cms:deck:{path}").expect("valid template"),
-                DeckFiles(ikigai_fs::FileEndpoint::new(cfg.root.clone()).cacheable()),
+                ikigai_fs::FileEndpoint::new(cfg.root.clone()).cacheable(),
             );
     }
     // The graph resources: bookmarks, books, and their union (what SPARQL points at).
+    // In ikigai-fs's one spelling of a path (0.7 decodes the binding itself and refuses any
+    // other), so a configured path with a space or a non-ASCII name names the file it says.
     let bookmarks_src = format!(
         "urn:cms:src:{}",
-        bookmarks.as_deref().unwrap_or(DEFAULT_BOOKMARKS)
+        ikigai_fs::encode_file_path(bookmarks.as_deref().unwrap_or(DEFAULT_BOOKMARKS))
     );
     // The purge writes the same bookmarks resource; keep its IRI before BookmarkGraph consumes it.
     #[cfg(feature = "maintenance")]
@@ -1074,36 +1079,6 @@ impl Endpoint for TagReject {
                 .summary("Dismiss a tag suggestion (Sink executes).")
                 .verb(Verb::Sink),
         )
-    }
-}
-
-/// `urn:cms:deck:{path}` — the deck jail: ikigai-fs's file endpoint with its `path` binding
-/// percent-decoded first.
-///
-/// A binding is the IRI's own text, and ikigai-fs joins it onto the root verbatim. So a deck
-/// under a directory whose name an IRI cannot carry raw (`talks/my talk`, encoded as
-/// `talks/my%20talk` by `presentations::deck_source`) named a file that does not exist, and the
-/// deck silently vanished from the room. Decoding happens before the jail checks, so they judge
-/// the real path. Everything else — the description, the cache thread (the request's own IRI), the
-/// capability path-ACL — is the inner endpoint's, unchanged.
-struct DeckFiles(ikigai_fs::FileEndpoint);
-
-#[async_trait]
-impl Endpoint for DeckFiles {
-    async fn invoke(&self, inv: &Invocation<'_>) -> Result<Representation> {
-        let mut bindings = inv.bindings.clone();
-        if let Some(path) = inv.bindings.get("path") {
-            bindings.insert("path", pct_decode(path));
-        }
-        self.0.invoke(&inv.with_bindings(&bindings)).await
-    }
-
-    fn name(&self) -> &str {
-        self.0.name()
-    }
-
-    fn describe(&self) -> Description {
-        self.0.describe()
     }
 }
 
@@ -2521,6 +2496,35 @@ mod tests {
         assert!(
             html.contains("Override Works"),
             "reads the overridden bookmarks path: {html}"
+        );
+    }
+
+    /// A configured bookmarks path ikigai-fs 0.7 reads only in its one spelling: it decodes the
+    /// jail's `path` binding and refuses a raw space or a raw `é`, so the room names the file
+    /// through `ikigai_fs::encode_file_path`. Unencoded, `Iri::parse` refused the name outright.
+    #[test]
+    fn a_bookmarks_path_with_a_space_and_non_ascii_is_read() {
+        let src = tempfile::tempdir().unwrap();
+        let bm = src.path().join("Org notes/signets café.org");
+        std::fs::create_dir_all(bm.parent().unwrap()).unwrap();
+        std::fs::write(
+            &bm,
+            "* Bookmarks\n** [[https://enc.example][Encoded Works]]\n   \
+             :PROPERTIES:\n   :TAGS: encoded\n   :END:\n",
+        )
+        .unwrap();
+        let kernel = build_cms_kernel_with(
+            src.path().to_path_buf(),
+            None,
+            None,
+            Some("Org notes/signets café.org".to_string()),
+            crate::tagstore::TagPaths::in_dir(src.path()),
+            None,
+        );
+        let html = resolve_html(&kernel, "urn:cms:view:encoded", &[("style", "catalog")]);
+        assert!(
+            html.contains("Encoded Works"),
+            "reads the bookmarks file the config names: {html}"
         );
     }
 

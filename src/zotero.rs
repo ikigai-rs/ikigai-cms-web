@@ -227,7 +227,7 @@ async fn identity(inv: &Invocation<'_>, key: &str) -> Result<(String, String)> {
     if !json["access"]["user"]["library"].as_bool().unwrap_or(false) {
         return Err(Error::Denied(
             "the Zotero API key has no personal-library access (needs `Allow library access`)"
-                .to_string(),
+                .into(),
         ));
     }
     Ok((user_id.to_string(), username))

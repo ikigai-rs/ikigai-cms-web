@@ -1363,10 +1363,13 @@ fn refuse_anonymous_stylesheet(request: &Request) -> ikigai_core::Result<()> {
     if room_style {
         Ok(())
     } else {
-        Err(ikigai_core::Error::Denied(format!(
-            "a signed-out caller may style only with the room's own stylesheets \
+        Err(ikigai_core::Error::Denied(
+            format!(
+                "a signed-out caller may style only with the room's own stylesheets \
              (`stylesheet={ROOM_STYLE}{{name}}`); sign in to supply another"
-        )))
+            )
+            .into(),
+        ))
     }
 }
 
