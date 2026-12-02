@@ -31,7 +31,8 @@ crate-type = ["cdylib", "rlib"]
 # `Call::IssueWith` (src/bin/server.rs `handle`). `^0.1.108` reads `<0.2.0`: no ceiling in sight.
 # 0.2.0 is the streams release (ledger #2261) and a CEILING crossing: the old `^0.1.108` meant
 # `<0.2.0` under 0.x rules. Every ikigai crate below moves with it, so the graph links ONE core.
-ikigai-core = "0.2.0"
+# 0.5.7: the core 0.5 cascade (ledger #4667), a CEILING crossing; 0.5.7 = clean reuse on by default.
+ikigai-core = "0.5.7"
 # The on-wire Call/Reply codec — the SAME bytes ikigai-ipc/quic speak. The server
 # encodes/decodes it natively; the browser's wire codec does it in wasm.
 # 0.1.10 is a REAL floor, not caution: `handle` matches `Call::IssueTraced`, which
@@ -45,7 +46,10 @@ ikigai-core = "0.2.0"
 # `Reply::Error` strings this door still sends, and nothing newer.
 # 0.2.0 is the core 0.2.0 sweep (ledger #2261), a CEILING crossing (`^0.1.66` = `<0.2.0`). Its
 # source is unchanged from 0.1.69: still wire v9, so the committed dist/ codec needs no rebuild.
-ikigai-wire = "0.2.0"
+# 0.7.0 is its release on core 0.5 (ledger #4667): wire v11, still speaking v7 to v10. This door
+# sends `Reply::Error` and `Reply::Resolved` as before; the page codec is built from this same
+# crate.
+ikigai-wire = "0.7.0"
 serde_json = "1"
 # The ecosystem's ONE escaping and link module, `ikigai_fn::html` (FND-H, ledger #1813): element
 # text, attribute values, URL segments, link targets from data and `hx-vals` JSON all go through
@@ -54,7 +58,8 @@ serde_json = "1"
 # `tests/vectors/html_vectors.json` (a verbatim copy of ikigai-fn's) pins. `^0.5.0` reads `<0.6.0`.
 # 0.7.0 is its release on core 0.2.0 (ledger #2261), a CEILING crossing (`^0.5.0` = `<0.6.0`).
 # 0.8.0 crosses the ^0.7 ceiling: unquoted compose `<iri>` arguments are kernel references (ledger #2617).
-ikigai-fn = "0.8.0"
+# 0.13.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.8.0` = `<0.9.0`).
+ikigai-fn = "0.13.0"
 
 # The native kernel + server. Gated off wasm — the browser links only the wire codec,
 # never the SPARQL/fs stack.
@@ -69,7 +74,8 @@ ikigai-fn = "0.8.0"
 # 0.2.0 is a CEILING crossing (`^0.1.4` = `<0.2.0`, ledger #1039): its space() names itself
 # `urn:iki:space:cms` (ledger #987). The parser and `bookmarks_to_turtle` are unchanged from 0.1.4.
 # 0.3.0 is its release on core 0.2.0 (ledger #2261), a CEILING crossing (`^0.2.0` = `<0.3.0`).
-ikigai-cms = "0.3.0"
+# 0.6.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.3.0` = `<0.4.0`).
+ikigai-cms = "0.6.0"
 # Read back the Turtle ikigai-cms emits: `strike` (maintenance.rs) asks ikigai-cms which URL a
 # heading carries by transrepting the record and reading its dc:identifier, rather than parsing
 # org a second time (ledger #882). Both are already in the graph through ikigai-sparql's Oxigraph;
@@ -92,7 +98,8 @@ oxrdf = "0.3.0"
 # the space `urn:iki:space:sparql` (ledger #987) and bounds every answer's size (ledger #970);
 # 0.2.1 runs the query on a thread sized for the build, so debug and release agree (ledger #1025).
 # 0.3.1 is its release on core 0.2.0 (ledger #2261), a CEILING crossing (`^0.2.1` = `<0.3.0`).
-ikigai-sparql = "0.3.1"
+# 0.7.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.3.1` = `<0.4.0`).
+ikigai-sparql = "0.7.0"
 # XSLT transform (urn:xslt:transform, xrust) — the view pipes its CONSTRUCT'd RDF/XML
 # through a `urn:cms:style:*` stylesheet to render cards. Native/server-side only.
 # 0.2.1 is a SECURITY floor and the `0.1.0` it replaces was a CEILING (`^0.1.0` = `<0.2.0`, so the
@@ -102,12 +109,17 @@ ikigai-sparql = "0.3.1"
 # that keeps one anonymous GET from taking the room down (server_tests/privacy.rs pins it).
 # 0.2.0, crossed on the way, names the space `urn:iki:space:xslt` (ledger #987).
 # 0.4.0 is its release on core 0.2.0 (ledger #2261), a CEILING crossing (`^0.2.1` = `<0.3.0`).
-ikigai-xslt = "0.4.0"
+# 0.11.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.4.0` = `<0.5.0`).
+ikigai-xslt = "0.11.0"
 # Capability-gated, cacheable, golden-threaded file reads for the CMS source jail.
 # The jail authorizing the file it opens is a security floor since 0.1.8 (audit round 3, ledger
 # #856). 0.2.2 is its newest release on core 0.2.0 (ledger #2261), a CEILING crossing (`^0.1.8` =
 # `<0.2.0`).
-ikigai-fs = "0.2.2"
+# 0.7.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.2.2` = `<0.3.0`). It
+# decodes a `path` binding itself and reads only `encode_file_path`'s spelling, which every jail IRI
+# here now uses. Since 0.5.0 a relative `urn:cap:fs:` scope is jail-relative, so config.rs makes the
+# roots it spells into scopes absolute.
+ikigai-fs = "0.7.0"
 # The platform watcher (FSEvents / inotify) behind `DeckWatch`: the serving host cuts the deck
 # listing's and the deck files' threads when the decks tree changes (ledger #286). The same major
 # ikigai-browse and ikigai-embedded watch with. Only the server runs a watch.
@@ -120,7 +132,9 @@ async-trait = "0.1"
 # under the run context it carried. Moves in lockstep with ikigai-wire.
 # 0.2.1 is its newest release on core 0.2.0 (ledger #2261), a CEILING crossing (`^0.1.66` =
 # `<0.2.0`), in lockstep with ikigai-wire 0.2.0, which requires it.
-ikigai-resolve = "0.2.1"
+# 0.8.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.2.1` = `<0.3.0`), in
+# lockstep with ikigai-wire 0.7.0.
+ikigai-resolve = "0.8.0"
 # The WebTransport server (rung 2). Behind the `server` feature so the default build
 # and CI (lib + tests) stay lean; a dedicated CI step builds `--features server`.
 wtransport = { version = "0.7", optional = true }
@@ -145,7 +159,8 @@ serde = { version = "1", features = ["derive"], optional = true }          # the
 # walk's inherited list names. It also adds Exists and Delete on a stored secret, Delete under its
 # own `urn:cap:secret:delete:<name>` scope, which no grant this room issues holds.
 # 0.3.0 is its release on core 0.2.0 (ledger #2261), a CEILING crossing (`^0.2.0` = `<0.3.0`).
-ikigai-secret = { version = "0.3.0", optional = true } # security floor (ledger #854 at 0.1.7: 0600 atomic, injective names; ledger #874 at 0.1.8: a name beginning with `-` is refused at every face)
+# 0.6.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.3.0` = `<0.4.0`).
+ikigai-secret = { version = "0.6.0", optional = true } # security floor (ledger #854 at 0.1.7: 0600 atomic, injective names; ledger #874 at 0.1.8: a name beginning with `-` is refused at every face)
 # Maintenance: the link-checker resolves urn:http:head+Exists through the kernel. 0.1.6 = lenient
 # Exists (a server that answers anything but 404/410 is reachable → 429/5xx = alive, only a transport
 # failure is unreachable), atop 0.1.5's honest status + caller `max_age` freshness directive.
@@ -170,14 +185,18 @@ ikigai-secret = { version = "0.3.0", optional = true } # security floor (ledger 
 # 0.5.0 is conditional revalidation (ledger #2535), a CEILING crossing (`^0.4.0` = `<0.5.0`): a
 # stale answer with an ETag or Last-Modified is revalidated, and a 304 serves the stored body. The
 # transport items this crate implements did not change. Moves TOGETHER with ikigai-llm 0.18.0.
-ikigai-http = { version = "0.5.0", optional = true }
+# 0.9.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.5.0` = `<0.6.0`). 0.5.1
+# caches a failing origin's failure, so the maintenance kernel sets a zero failure ceiling
+# (maintenance.rs `PASS_FAILURE_CEILING`). Moves TOGETHER with ikigai-llm 0.22.0.
+ikigai-http = { version = "0.9.0", optional = true }
 # The ecosystem's page preset for a door that serves HTML, `SecurityHeaders::html_door()` (FND-H,
 # ledger #2155): the page face sends its companion headers (nosniff, `Referrer-Policy: no-referrer`,
 # `Cross-Origin-Opener-Policy: same-origin`) as the preset names them, and `src/csp.rs` is pinned
 # against its `HTML_DOOR_CSP`. Only the `server` feature, which has the page face. Its dependencies
 # were all in the graph already.
 # 0.2.0 is its release on core 0.2.0 (ledger #2261), a CEILING crossing (`^0.1.69` = `<0.2.0`).
-ikigai-web = { version = "0.2.0", optional = true }
+# 0.7.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.2.0` = `<0.3.0`).
+ikigai-web = { version = "0.7.0", optional = true }
 # An ASYNC outbound transport for it: reqwest parks on its I/O, so the kernel resolves
 # thousands of HEAD checks concurrently on one runtime (no thread pool). rustls to avoid a
 # system OpenSSL dep in CI.
@@ -199,7 +218,10 @@ futures-timer = { version = "3", optional = true }
 # across 0.2 → 0.4 (checked against both sources). 0.3.0's awake-time job health
 # (`with_sleep_clock`, public `JobHealth`) is now reachable, but this host reads no health yet.
 # 0.5.0 is its release on core 0.2.0 (ledger #2261), a CEILING crossing (`^0.4.1` = `<0.5.0`).
-ikigai-time = { version = "0.5.0", optional = true }
+# 0.10.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.5.0` = `<0.6.0`). It
+# bounds each job attempt (60 s by default), so the passes are scheduled with their own
+# `PASS_TIMEOUT` (src/bin/server.rs).
+ikigai-time = { version = "0.10.0", optional = true }
 # S3 tag suggestion: urn:llm:ask over a local Ollama (OpenAI-compat) refines the noisy OpenLibrary
 # subjects onto the user's tag vocabulary; urn:llm:ollama:up gates the pass on the LLM being up.
 # Reuses the same HttpTransport as the link-checker.
@@ -233,7 +255,10 @@ ikigai-time = { version = "0.5.0", optional = true }
 # `<0.17.0`), on ikigai-http 0.4.0, so it moves with the ikigai-http pin above.
 # 0.18.0, a ceiling crossing (`^0.17.1` = `<0.18.0`): its only change is moving to ikigai-http
 # 0.5.0, so it moves with the ikigai-http pin above.
-ikigai-llm = { version = "0.18.0", optional = true }
+# 0.22.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.18.0` = `<0.19.0`), on
+# ikigai-http 0.9.0. 0.21.0 added `urn:llm:embed` and `urn:llm:{provider}:embed`, which no pass
+# asks.
+ikigai-llm = { version = "0.22.0", optional = true }
 # The page's Content-Security-Policy admits each view stylesheet's own `<style>` block by its
 # SHA-256 (src/csp.rs, ledger #1793). Both versions are the ones the lock already held through
 # other crates, so adding them added no package to the graph.
@@ -293,7 +318,8 @@ required-features = ["maintenance"]
 futures = "0.3"
 # The contrast floor (tests/palette.rs): the ecosystem's own WCAG math and thresholds over the
 # palette `dist/room.css` declares, the way ikigai-gonk's palette test reads them. Tests only.
-ikigai-a11y = "0.5.0"
+# 0.8.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.5.0` = `<0.6.0`).
+ikigai-a11y = "0.8.0"
 # Only the pin on the shared HTML vectors (src/native.rs tests): the copy in tests/vectors/ must be
 # byte-for-byte the file at the ikigai-fn commit it names. The version the lock already holds.
 sha2 = "0.10.9"
@@ -319,4 +345,6 @@ tempfile = "3"
 # Both walks run both with no finding.
 # 0.12.0 enables BODIES and BODY-INPUTS by default; both walks share their kernel
 # space and content store with the suite so the new probes can run.
-ikigai-conformance = "0.12.0"
+# 0.16.0 is its release on core 0.5 (ledger #4667), a CEILING crossing (`^0.12.0` = `<0.13.0`). It
+# words the purge Sinks' OUTPUTS gap by its cause.
+ikigai-conformance = "0.16.0"

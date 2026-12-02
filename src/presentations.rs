@@ -106,20 +106,43 @@ async fn presentations_turtle(inv: &Invocation<'_>, root: &Path, base_url: Optio
     out
 }
 
-/// The `urn:cms:deck:{rel}` name of a file at `abs` under `root`, each path segment
-/// percent-encoded where an IRI cannot carry it raw. `None` outside `root`, or for a name the
-/// IRI grammar still refuses (said once, on stderr).
+/// The `urn:cms:deck:{rel}` name of a file at `abs` under `root`. `None` outside `root`, or for
+/// a path that is not UTF-8 (said once, on stderr).
 fn deck_file_iri(root: &Path, abs: &Path) -> Option<Iri> {
     let rel = abs.strip_prefix(root).ok()?;
     // A deck under `talks/my talk` made an IRI with a space, `Iri::parse` refused it, and the
-    // deck vanished from the room with nothing said. The deck jail decodes the binding back.
-    match Iri::parse(format!("urn:cms:deck:{}", rel_iri(rel))) {
-        Ok(iri) => Some(iri),
-        Err(e) => {
+    // deck vanished from the room with nothing said.
+    match deck_file_name(rel).map(Iri::parse) {
+        Some(Ok(iri)) => Some(iri),
+        Some(Err(e)) => {
             eprintln!("presentations: skipping {}: {e}", abs.display());
             None
         }
+        None => {
+            eprintln!(
+                "presentations: skipping {}: not a UTF-8 path",
+                abs.display()
+            );
+            None
+        }
     }
+}
+
+/// The deck jail's name for the file at `rel` (relative to the decks root), in ikigai-fs's one
+/// spelling of a path ([`ikigai_fs::encode_file_path`]): unreserved ASCII and `/` literal, every
+/// other byte an uppercase percent escape. ikigai-fs 0.7 decodes the `path` binding itself and
+/// refuses any other spelling, and it caches a read under the request's own IRI, so the reads
+/// ([`deck_file_iri`]) and the watch's cuts ([`deck_threads_for`]) must both spell it this way.
+/// `None` for a path that is not UTF-8.
+fn deck_file_name(rel: &Path) -> Option<String> {
+    let segments = rel
+        .components()
+        .map(|c| c.as_os_str().to_str())
+        .collect::<Option<Vec<_>>>()?;
+    Some(format!(
+        "urn:cms:deck:{}",
+        ikigai_fs::encode_file_path(&segments.join("/"))
+    ))
 }
 
 /// A relative path as IRI text: its segments, each through [`iri_segment`], joined by `/`.
@@ -547,7 +570,9 @@ fn deck_threads_for<'a>(
         if rel.as_os_str().is_empty() {
             continue;
         }
-        let thread = format!("urn:cms:deck:{}", rel_iri(rel));
+        let Some(thread) = deck_file_name(rel) else {
+            continue;
+        };
         if !cut.contains(&thread) {
             cut.push(thread);
         }
@@ -699,6 +724,60 @@ mod tests {
         )
         .expect("presentations graph resolves");
         String::from_utf8(repr.bytes).unwrap()
+    }
+
+    /// The watch cuts a changed deck file by the name the deck jail cached its read under, so the
+    /// edit reaches the graph. ikigai-fs 0.7 caches a read under the request's own IRI and reads
+    /// a path only in its one spelling ([`deck_file_name`]); a cut spelled another way (the
+    /// listing's `é` and `()` kept raw) would name no cached read and the edit would stay stale.
+    #[cfg(feature = "server")]
+    #[test]
+    fn the_watch_cuts_the_name_the_jail_caches_a_deck_file_under() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("decks");
+        let deck = write_deck(&root, "talks/café (draft)", "# Before\n");
+        let src = tempfile::tempdir().unwrap();
+        let kernel = crate::build_cms_kernel_with(
+            src.path().to_path_buf(),
+            None,
+            Some(Presentations {
+                root: root.clone(),
+                base_url: None,
+            }),
+            None,
+            crate::tagstore::TagPaths::in_dir(src.path()),
+            None,
+        );
+        let graph = || {
+            let request = Request::new(
+                Verb::Source,
+                Iri::parse("urn:cms:graph:presentations").unwrap(),
+            );
+            let (repr, _) = Resolver::issue(&kernel, request).expect("graph resolves");
+            String::from_utf8(repr.bytes).unwrap()
+        };
+        assert!(graph().contains("\"Before\""));
+
+        let slide = deck.join("slides/00-title.md");
+        std::fs::write(&slide, "# After\n").unwrap();
+        assert!(graph().contains("\"Before\""), "cached until a cut");
+
+        // Only the file's own thread: not the listing, so the graph can only see the edit if
+        // the deck file's cut names the read it cached.
+        let cuts = deck_threads_for(std::slice::from_ref(&root), [slide.as_path()]);
+        assert_eq!(
+            cuts,
+            [
+                DECKS_IRI.to_string(),
+                "urn:cms:deck:talks/caf%C3%A9%20%28draft%29/slides/00-title.md".to_string(),
+            ]
+        );
+        kernel.cut(cuts[1].as_str());
+        let after = graph();
+        assert!(
+            after.contains("\"After\""),
+            "the edit reached the graph: {after}"
+        );
     }
 
     const TITLE_MD: &str = "<!-- .slide: class=\"slide inverse center middle\" -->\n\n\

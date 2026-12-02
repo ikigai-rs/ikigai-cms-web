@@ -471,7 +471,9 @@ fn assert_findings(report: &Report, kernel: &Kernel, ours: &[&str], inherited: &
         .map(|gap| {
             let reason = match gap.check {
                 Check::Bodies => "uncacheable, time-varying, or volatile answer: independent calls cannot establish method agreement (Suite::live, expiry or CACHEABLE's byte comparison)",
-                Check::Outputs => "never fired under root: a mutating action is fired only by the pipeline probe (PIPELINE, on an action declaring `content`), so what it serves was not observed",
+                // ikigai-conformance 0.16.0 words this gap by its cause; the gaps themselves (the
+                // three purge Sinks, which declare no `content`) are the ones 0.12 reported.
+                Check::Outputs => "not probed: mutating action (no content= for the pipeline probe to fire)",
                 _ => panic!("unexpected coverage gap: {gap:?}"),
             };
             assert_eq!(gap.reason, reason, "{gap:?}");
@@ -1164,6 +1166,11 @@ fn the_maintenance_kernel_conforms() {
         "llm-ollama-up",
         "llm-ollama-installed",
         "llm-ollama-model",
+        // ikigai-llm 0.21.0 added embeddings: `urn:llm:embed` and the per-provider
+        // `urn:llm:{provider}:embed`, two more ids bound beside the pass kernel, which asks
+        // neither.
+        "llm-embed",
+        "llm-ollama-embed",
         // ikigai-secret's space is three endpoints as of 0.1.6 — the store itself plus
         // generate and unlock. Since 0.2.0 (the naming wave) all three ids are labels: the
         // store's id is `secret`, no longer `urn:secret`; its IRIs are unchanged.

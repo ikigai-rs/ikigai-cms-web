@@ -96,6 +96,13 @@ fn the_listing_names_decks_and_title_slides_in_iri_text() {
     );
     std::fs::write(root.path().join("b/my talk/slides/02-more.md"), "# no\n").unwrap();
     deck(root.path(), "c/bare", None);
+    // A name ikigai-fs 0.7 reads only in its one spelling (`d/caf%C3%A9%20%28draft%29`): the
+    // listing keeps `é` and `()` raw, as an IRI may, and the jail read must still find it.
+    deck(
+        root.path(),
+        "d/café (draft)",
+        Some(("00-title.md", "# Three\n")),
+    );
     std::fs::create_dir_all(root.path().join("_assets/images")).unwrap();
     let kernel = kernel(src.path(), root.path());
 
@@ -104,13 +111,18 @@ fn the_listing_names_decks_and_title_slides_in_iri_text() {
         listing,
         "a/explicit slides/00-title.md\n\
          b/my%20talk slides/01-intro%20deck.md\n\
-         c/bare\n"
+         c/bare\n\
+         d/café%20(draft) slides/00-title.md\n"
     );
     // And the graph reads the title from the slide the listing named.
     let ttl = graph(&kernel);
     assert!(
         ttl.contains("dc:title \"Two\""),
         "fallback title slide: {ttl}"
+    );
+    assert!(
+        ttl.contains("dc:title \"Three\""),
+        "a deck under a non-ASCII, punctuated name: {ttl}"
     );
 }
 

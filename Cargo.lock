@@ -588,6 +588,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "cssparser"
+version = "0.38.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "11119743ad110e8c1bdccd930d7f5c30c99e5fc76a7b63ec9807e84eef0c5f59"
+dependencies = [
+ "dtoa-short",
+ "itoa",
+ "smallvec",
+]
+
+[[package]]
 name = "curve25519-dalek"
 version = "4.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -710,6 +721,21 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.9",
+]
+
+[[package]]
+name = "dtoa"
+version = "1.0.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4c3cf4824e2d5f025c7b531afcb2325364084a16806f6d47fbc1f5fbd9960590"
+
+[[package]]
+name = "dtoa-short"
+version = "0.3.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cd1511a7b6a56299bd043a9c167a6d2bfb37bf84a6dfceaba651168adfb43c87"
+dependencies = [
+ "dtoa",
 ]
 
 [[package]]
@@ -1133,6 +1159,12 @@ dependencies = [
  "libc",
  "system-deps",
 ]
+
+[[package]]
+name = "glob"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 
 [[package]]
 name = "gobject-sys"
@@ -1563,10 +1595,11 @@ dependencies = [
 
 [[package]]
 name = "ikigai-a11y"
-version = "0.5.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f51a1dc85fee8ae71ef0c08d7bd190bbfd92431a1c784c67cf3ddab6a9bcf7a2"
+checksum = "7bbfe0076e2ef039a6f5f4fd6b72e932280c5f953360aea50a10c66819512b13"
 dependencies = [
+ "cssparser",
  "ikigai-core",
  "serde",
  "serde_json",
@@ -1575,9 +1608,9 @@ dependencies = [
 
 [[package]]
 name = "ikigai-cms"
-version = "0.3.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "adef674a94e5893c7d2eeace4841ffce7f74b44699fe77f5960ccd878ea8656c"
+checksum = "2ae7ff049eab8628eb90ac36d38a32ee508275b7755b61239f4d365795d0238f"
 dependencies = [
  "ikigai-core",
 ]
@@ -1594,7 +1627,7 @@ dependencies = [
  "ikigai-cms",
  "ikigai-conformance",
  "ikigai-core",
- "ikigai-fn 0.8.0",
+ "ikigai-fn",
  "ikigai-fs",
  "ikigai-http",
  "ikigai-llm",
@@ -1625,10 +1658,11 @@ dependencies = [
 
 [[package]]
 name = "ikigai-conformance"
-version = "0.12.0"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5f248261ab772915c06afcb7801966fea8eb611a7d7e4a7a31374552d4f688a"
+checksum = "a68b2df6549c79caf448cde2ef5e1516fe6cd183fb6d471197efa261d2833aa0"
 dependencies = [
+ "async-trait",
  "futures",
  "ikigai-core",
  "ikigai-vocab",
@@ -1638,9 +1672,9 @@ dependencies = [
 
 [[package]]
 name = "ikigai-core"
-version = "0.2.8"
+version = "0.5.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67b9c5bb6f78ece4d365ca1ac5a48f49670cc4451bc7b2d585199cbea7ccfb38"
+checksum = "df6b0864772c77003451ff3163009c1872eaf8530b99a97a42e06c47628457b9"
 dependencies = [
  "async-trait",
  "blake3",
@@ -1650,55 +1684,58 @@ dependencies = [
  "futures-util",
  "oxiri",
  "serde",
-]
-
-[[package]]
-name = "ikigai-fn"
-version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c5ac322b75473e7833ff1c529514bc6ff4a048deb5f53a06660609dba87d1d1"
-dependencies = [
- "async-trait",
- "futures-util",
- "ikigai-core",
- "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "ikigai-fn"
-version = "0.8.0"
+name = "ikigai-encrypt"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a1a13849d373c2ad0aa9783460bf657f95639ff8b7053a6e292dbe278e9db23"
+checksum = "3607597d526d0a6e1a1b4caa45bc42a89d0aee063c39b099b1aa5b1b4ae8862e"
+dependencies = [
+ "age",
+ "age-core",
+ "bech32",
+ "x25519-dalek",
+]
+
+[[package]]
+name = "ikigai-fn"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "26a237a7bebb8bfe0fdaedc9d07a0583b51793ecaac331fad31cdd7b89b2bf7c"
 dependencies = [
  "async-trait",
  "futures-util",
  "html5ever",
  "ikigai-core",
+ "pulldown-cmark",
  "serde",
  "serde_json",
 ]
 
 [[package]]
 name = "ikigai-fs"
-version = "0.2.2"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d8139614bad071e6034e7a3e6025c10d92cb62b303f14fe0b0c3eb852813a8e"
+checksum = "9a3f72aee4ecc4356e9a1bb48742634acbda33ead8cbd00d40d2f5ad75d5a9a5"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
  "futures-core",
  "getrandom 0.3.4",
  "ikigai-core",
+ "mime_guess",
  "rustix",
+ "unicode-normalization",
  "web-sys",
 ]
 
 [[package]]
 name = "ikigai-http"
-version = "0.5.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2bc952827a20d9b533b9bc053e6bec2a80db90354f2df2835ed6af72f4b26bda"
+checksum = "4f14d9c6d353e768af4bede60ceba11bca8f87a44808b1faa43726487901e689"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1706,14 +1743,15 @@ dependencies = [
  "futures-util",
  "httpdate",
  "ikigai-core",
+ "percent-encoding",
  "url",
 ]
 
 [[package]]
 name = "ikigai-llm"
-version = "0.18.0"
+version = "0.22.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "955049ae3ccd3b80b608aed33b230e02814562661c2c9ec197de0f28a534c6c9"
+checksum = "31d392222dec701ba872a9715ac690bf95af8575bd55b85ee19a610174862709"
 dependencies = [
  "async-trait",
  "eventsource-stream",
@@ -1727,9 +1765,9 @@ dependencies = [
 
 [[package]]
 name = "ikigai-rdf"
-version = "0.3.1"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d36c8123e1c48ca9b95d6c597b686a4e31b802d8917e58e8a5e42cabe8a9f47"
+checksum = "1f8e6a61d5269202f265ee7f2bd3acdefa971082135e7014d2721814e86ac3d5"
 dependencies = [
  "async-trait",
  "futures-util",
@@ -1743,9 +1781,9 @@ dependencies = [
 
 [[package]]
 name = "ikigai-resolve"
-version = "0.2.1"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6d53ae4f21dd6456dae60c08c600bbdbf2063300a5270a88c07be193df1dc7a"
+checksum = "e81adde3ac5e7538bdd6943c83a146864f70887d1a2c8f18505721a3c16189fe"
 dependencies = [
  "async-trait",
  "futures",
@@ -1756,25 +1794,29 @@ dependencies = [
 
 [[package]]
 name = "ikigai-secret"
-version = "0.3.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e0a9e25c9705da4f95cf9ff4217699cf8734bc9ad4dbca5efc5d9efbcb0af1c4"
+checksum = "be6ee31c0835abcd28763c2dad02a2699fb1f284a13df7a025a5bde8a4b016a9"
 dependencies = [
  "age",
  "async-trait",
  "ed25519-dalek",
+ "glob",
  "ikigai-core",
+ "ikigai-encrypt",
  "libc",
  "rand_core 0.6.4",
  "robius-authentication",
  "security-framework",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "ikigai-sparql"
-version = "0.3.1"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bc6f284b15f286f4b2b7a9c3007691b3347d66d073c330cd4a2ed45140575f2c"
+checksum = "713bbca5ee92cc5780180099d450d8f0cc09e1c2ea84b5ff9f5c3bbecd1009cc"
 dependencies = [
  "async-trait",
  "ikigai-core",
@@ -1782,14 +1824,15 @@ dependencies = [
  "ikigai-vocab",
  "oxigraph",
  "oxiri",
+ "serde_json",
  "spargebra",
 ]
 
 [[package]]
 name = "ikigai-time"
-version = "0.5.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8de36006fb57450ac90d7a6ddbee11bcf857656eeab8e89228d7117e00970f26"
+checksum = "74c1729cf4ba5ef0289a1c30625a358d6b4558c04c92ca8b82902221a00666ea"
 dependencies = [
  "ikigai-core",
  "ikigai-resolve",
@@ -1797,9 +1840,9 @@ dependencies = [
 
 [[package]]
 name = "ikigai-vocab"
-version = "0.2.7"
+version = "0.5.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9c2ca4f6d03840ae8b73bc5ea0cb44dc91e3643b2a437ead2f0ec1a1d7998d13"
+checksum = "79551df851b1b697a9789c48118087e9556e2d49bb2d6897c1cfb06f2a3c3275"
 dependencies = [
  "ikigai-core",
  "serde_json",
@@ -1807,20 +1850,22 @@ dependencies = [
 
 [[package]]
 name = "ikigai-web"
-version = "0.2.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a493d93724a66a06e2bdd2aa364ecd5865f82a9821035b804014a92a238def0"
+checksum = "e24845cb6d0649a595f9b7573c450bf4cc9e49a1f48a0212e67140ab7de01750"
 dependencies = [
  "blake3",
  "bytes",
  "chrono",
+ "futures-core",
  "http",
  "http-body",
  "http-body-util",
  "hyper",
  "hyper-util",
  "ikigai-core",
- "ikigai-fn 0.7.0",
+ "ikigai-fn",
+ "ikigai-http",
  "libc",
  "serde_json",
  "tokio",
@@ -1828,9 +1873,9 @@ dependencies = [
 
 [[package]]
 name = "ikigai-wire"
-version = "0.2.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5b1aae774791f1f3be7cf412560459b9d533814dd7044c8d18bbb9c3288671a2"
+checksum = "d62bbaa53d18cbcc34640d32f0836f034eec0d38d90b12deed0327eefd54f67f"
 dependencies = [
  "ikigai-core",
  "ikigai-resolve",
@@ -1839,15 +1884,39 @@ dependencies = [
 ]
 
 [[package]]
-name = "ikigai-xslt"
-version = "0.4.0"
+name = "ikigai-xrust"
+version = "2.3.0-ikigai.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "29316c1a30b53985b53e31aba020adcc2b184cb87ec9183c174a5775547869f8"
+checksum = "40208c02f9650d7f4076aaa1274fcee7b3a91ceca8f2d76b7c58707f10eb821a"
+dependencies = [
+ "chrono",
+ "english-numbers",
+ "formato",
+ "hexdump",
+ "italian_numbers",
+ "lexers",
+ "pkg-version",
+ "qualname",
+ "regex",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "stacksafe",
+ "unicode-segmentation",
+ "url",
+]
+
+[[package]]
+name = "ikigai-xslt"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e10de0ecb524da1c84e74173dfd84b7aa618e58d4f430266de55c9e0cb250aea"
 dependencies = [
  "async-trait",
  "ikigai-core",
+ "ikigai-xrust",
+ "mediatype",
+ "oxiri",
  "qualname",
- "xrust",
 ]
 
 [[package]]
@@ -2086,6 +2155,12 @@ dependencies = [
  "cfg-if",
  "digest 0.11.3",
 ]
+
+[[package]]
+name = "mediatype"
+version = "0.23.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0695a693e38d35838dd34bc3ab19911395f6837ccf55c7271189cfb12cb8b57f"
 
 [[package]]
 name = "memchr"
@@ -2819,6 +2894,17 @@ checksum = "4dcd034599e63b970727f70d79e02d62390a4a84f7c6b827c27c46d5ac3fa622"
 dependencies = [
  "ar_archive_writer",
  "cc",
+]
+
+[[package]]
+name = "pulldown-cmark"
+version = "0.13.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3db2be46835f013dd3f4fa7f5f7402c537787b54ebb6fe2b94bbdd7e2669bb7b"
+dependencies = [
+ "bitflags 2.13.2",
+ "memchr",
+ "unicase",
 ]
 
 [[package]]
@@ -4165,6 +4251,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
+name = "unicode-normalization"
+version = "0.1.26"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
+dependencies = [
+ "tinyvec",
+]
+
+[[package]]
 name = "unicode-segmentation"
 version = "1.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4862,28 +4957,6 @@ dependencies = [
  "rusticata-macros",
  "thiserror 2.0.21",
  "time",
-]
-
-[[package]]
-name = "xrust"
-version = "2.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "68ea13e6b92440b4ccc5a517474bcce873f2a4a91416e66a77daf379316041ea"
-dependencies = [
- "chrono",
- "english-numbers",
- "formato",
- "hexdump",
- "italian_numbers",
- "lexers",
- "pkg-version",
- "qualname",
- "regex",
- "rust_decimal",
- "rust_decimal_macros",
- "stacksafe",
- "unicode-segmentation",
- "url",
 ]
 
 [[package]]

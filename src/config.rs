@@ -597,6 +597,12 @@ fn resolve(home: &Path, raw: Raw) -> Result<CmsConfig, String> {
             p
         }
     };
+    // The source jail's root and the presentations root are spelled into the capability scopes a
+    // passkey and each pass are granted (`urn:cap:fs:read:{root}`), so both are made absolute
+    // here. ikigai-fs (0.5.0 on, reached in the core 0.5 cascade) reads a RELATIVE scope as a
+    // path inside the jail: `--src-dir data/org` granted `urn:cap:fs:read:data/org`, which now
+    // names `{jail}/data/org/`, and every read of the room was refused.
+    let src_dir = absolute("src_dir", src_dir)?;
 
     // Explicitly configured ⇒ must exist; the built-in default location probes quietly.
     let zotero = probe_path(home, raw.zotero.as_deref(), "zotero", Path::is_file, || {
@@ -609,6 +615,9 @@ fn resolve(home: &Path, raw: Raw) -> Result<CmsConfig, String> {
         Path::is_dir,
         || home.join("git-personal/lectern-presentations"),
     )?;
+    let presentations = presentations
+        .map(|p| absolute("presentations", p))
+        .transpose()?;
 
     // The tag-overlay store: the ikigai state dir by default, each file overridable
     // (they're outputs — created on first write, so no existence probe). A home that names
@@ -735,6 +744,11 @@ fn probe_path(
     }
 }
 
+/// `path` made absolute against the working directory, as the process would read it anyway.
+fn absolute(what: &str, path: PathBuf) -> Result<PathBuf, String> {
+    std::path::absolute(&path).map_err(|e| format!("{what} {}: {e}", path.display()))
+}
+
 /// Expand a leading `~/` to the home directory.
 fn expand(home: &Path, s: &str) -> PathBuf {
     match s.strip_prefix("~/") {
@@ -835,6 +849,51 @@ mod tests {
                 "{bad} is a path, not an origin"
             );
         }
+    }
+
+    /// A relative `--src-dir` or `--presentations` resolves to an absolute root, so the read
+    /// scope spelled from it (`urn:cap:fs:read:{root}`) names the root itself. ikigai-fs reads a
+    /// relative scope as a path inside the jail: granted `urn:cap:fs:read:src` over a jail
+    /// mounted as `src`, the room's reads were refused. (Relative to the test's working
+    /// directory, the crate root, where `src` and `tests` exist.)
+    #[test]
+    fn relative_roots_resolve_to_absolute_ones() {
+        let home = fake_home();
+        let cfg = load_args(
+            home.path(),
+            &["--src-dir", "src", "--presentations", "tests"],
+        )
+        .expect("relative roots load");
+        let cwd = std::env::current_dir().unwrap();
+        assert_eq!(cfg.src_dir, cwd.join("src"));
+        assert_eq!(cfg.presentations, Some(cwd.join("tests")));
+
+        // The read scope spelled from the resolved root admits a read through the jail.
+        let kernel = crate::build_cms_kernel_with(
+            cfg.src_dir.clone(),
+            None,
+            None,
+            None,
+            crate::tagstore::TagPaths::in_dir(home.path()),
+            None,
+        );
+        let scoped =
+            ikigai_core::Capability::scoped([format!("urn:cap:fs:read:{}", cfg.src_dir.display())]);
+        let read = |cap: &ikigai_core::Capability| {
+            let request = ikigai_core::Request::new(
+                ikigai_core::Verb::Source,
+                ikigai_core::Iri::parse("urn:cms:src:lib.rs").unwrap(),
+            );
+            futures::executor::block_on(kernel.issue(request, cap))
+        };
+        assert!(read(&scoped).is_ok(), "the absolute root's scope reads");
+        // What the relative spelling grants under ikigai-fs 0.7: a jail-relative `src/`, so
+        // nothing the room reads.
+        let relative = ikigai_core::Capability::scoped(["urn:cap:fs:read:src".to_string()]);
+        assert!(
+            read(&relative).is_err(),
+            "a relative scope is jail-relative"
+        );
     }
 
     #[test]
